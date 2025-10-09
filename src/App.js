@@ -65,7 +65,7 @@ function ProgressCircle({ actual, target, predicted, color, secondaryColor, size
         cx={size / 2}
         cy={size / 2}
         r={radius}
-        stroke="#23272f"
+        stroke="#d1d5db"
         strokeWidth={stroke}
         fill="none"
       />
@@ -125,18 +125,131 @@ function ProgressCircle({ actual, target, predicted, color, secondaryColor, size
   );
 }
 
+function CombinedRings({ items, actuals, onActualChange }) {
+  // Expect up to 3 items: [outer, middle, inner]
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 720px)');
+    const handler = (e) => setIsMobile(e.matches);
+    handler(mql);
+    mql.addEventListener ? mql.addEventListener('change', handler) : mql.addListener(handler);
+    return () => {
+      mql.removeEventListener ? mql.removeEventListener('change', handler) : mql.removeListener(handler);
+    };
+  }, []);
+
+  const size = isMobile ? 220 : 240;
+  const gap = 2; // subtle separation between rings for modern look
+  const stroke = 18;
+  const center = size / 2;
+  const outerRadius = (size - stroke) / 2;
+  const middleRadius = outerRadius - (stroke + gap);
+  const innerRadius = middleRadius - (stroke + gap);
+
+  const radii = [outerRadius, middleRadius, innerRadius];
+
+  return (
+    <div className="combined-rings">
+      <div className="combined-layout">
+        <div className="rings-wrap">
+          <svg width={size} height={size} className="combined-svg">
+            <defs>
+              {items.map((rec, idx) => (
+                <linearGradient key={idx} id={`comboGrad${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor={ringColors[idx % ringColors.length].color[0]} />
+                  <stop offset="100%" stopColor={ringColors[idx % ringColors.length].color[1]} />
+                </linearGradient>
+              ))}
+              {items.map((rec, idx) => (
+                <linearGradient key={`t-${idx}`} id={`trackGrad${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#e5e7eb" />
+                  <stop offset="100%" stopColor="#cbd5e1" />
+                </linearGradient>
+              ))}
+            </defs>
+            {items.map((rec, idx) => {
+              const radius = radii[idx];
+              if (!radius || radius <= 0) return null;
+              const circ = 2 * Math.PI * radius;
+              const target = Math.max(rec.target_quantity, 1);
+              const predicted = Math.round(rec.predicted_quantity);
+              const actual = actuals[idx] !== undefined ? Number(actuals[idx]) : predicted;
+              const pct = Math.min(actual / target, 1);
+              const dashoffset = pct >= 1 ? 0 : circ * (1 - pct);
+              return (
+                <g key={idx}>
+                  <circle
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    stroke={`url(#trackGrad${idx})`}
+                    strokeWidth={stroke}
+                    fill="none"
+                  />
+                  <circle
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    stroke={`url(#comboGrad${idx})`}
+                    strokeWidth={stroke}
+                    fill="none"
+                    strokeDasharray={circ}
+                    strokeDashoffset={dashoffset}
+                    strokeLinecap="round"
+                    style={{ transition: 'stroke-dashoffset 0.35s' }}
+                    transform={`rotate(-90 ${center} ${center})`}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+        <div className="actuals-stack">
+          {items.map((rec, idx) => {
+            const color = ringColors[idx % ringColors.length].color[1];
+            const actualVal = actuals[idx] !== undefined ? Number(actuals[idx]) : Math.round(rec.predicted_quantity);
+            return (
+              <div className="actual-item" key={idx}>
+                <span className="actual-value" style={{ color }}>{actualVal}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="legend">
+        {items.map((rec, idx) => {
+          const gradient = `linear-gradient(135deg, ${ringColors[idx % ringColors.length].color[0]}, ${ringColors[idx % ringColors.length].color[1]})`;
+          return (
+            <div className="legend-item" key={idx}>
+              <span className="legend-swatch" style={{ background: gradient }}></span>
+              <div className="legend-texts">
+                <div className="legend-title-inline">
+                  <span className="legend-cat">{rec.category}</span>
+                  <span className="legend-target-label">Target:</span>
+                  <span className="legend-target-number">{rec.target_quantity}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 const ringColors = [
   {
-    color: ['#00f2fe', '#4facfe'], // cyan to blue
-    secondary: ['#43e97b', '#38f9d7'], // green to teal
+    color: ['#06b6d4', '#3b82f6'],
+    secondary: ['#22d3ee', '#06b6d4'],
   },
   {
-    color: ['#fa709a', '#fee140'], // pink to yellow
-    secondary: ['#7f53ac', '#647dee'], // purple to blue
+    color: ['#f97316', '#f43f5e'],
+    secondary: ['#f59e0b', '#fb7185'],
   },
   {
-    color: ['#f7971e', '#ffd200'], // orange to yellow
-    secondary: ['#21d4fd', '#b721ff'], // blue to purple
+    color: ['#f7971e', '#ffd200'],
+    secondary: ['#f9a825', '#ffeb3b'],
   },
 ];
 
@@ -150,21 +263,20 @@ function App() {
   const [actuals, setActuals] = useState({});
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [waiters, setWaiters] = useState([]);
+  const [showBottomActuals, setShowBottomActuals] = useState(false);
 
-  // Determine base URL: local dev vs. production
   const isProduction = process.env.NODE_ENV === 'production';
   const baseUrl = isProduction 
-    ? 'https://waiter-backend-futa.onrender.com'  // Your Render backend
-    : 'http://localhost:5000';  // Local for dev
+    ? 'https://waiter-backend-futa.onrender.com'
+    : 'http://localhost:5000';
 
-  // Fetch waiter names from backend on mount
   useEffect(() => {
     const fetchWaiters = async () => {
       try {
         const response = await axios.get(`${baseUrl}/api/waiters`);
         setWaiters(response.data.waiters);
         if (response.data.waiters.length > 0) {
-          setWaiter(response.data.waiters[0]); // Default to first waiter
+          setWaiter(response.data.waiters[0]);
         }
       } catch (err) {
         console.error('Error fetching waiters:', err);
@@ -173,7 +285,6 @@ function App() {
     fetchWaiters();
   }, [baseUrl]);
 
-  // Check if all rings are at 100%
   const allTargetsReached = recommendations.length > 0 && 
     recommendations.slice(0, 3).every((rec, idx) => {
       const actual = actuals[idx] !== undefined ? Number(actuals[idx]) : Math.round(rec.predicted_quantity);
@@ -193,7 +304,7 @@ function App() {
         waiter,
       });
       setRecommendations(response.data.recommendations);
-      setSidebarOpen(false); // Close sidebar after successful submission
+      setSidebarOpen(false);
     } catch (err) {
       setError('Error fetching recommendations: ' + err.message);
       alert(error);
@@ -210,58 +321,58 @@ function App() {
       <header className="App-header">
         <div className="card">
           {recommendations.length > 0 && (
-            <div className="recommendations-rings">
-              {recommendations.slice(0, 3).map((rec, idx) => {
-                const predictedInt = Math.round(rec.predicted_quantity);
-                const actual = actuals[idx] !== undefined ? Number(actuals[idx]) : predictedInt;
-                const { color, secondary } = ringColors[idx % ringColors.length];
-                return (
-                  <div className="recommendation-section" key={idx}>
-                    <div className="ring-labels">
-                      <span className="category-label">{rec.category}</span>
-                    </div>
-                    <ProgressCircle
-                      actual={actual}
-                      target={rec.target_quantity}
-                      predicted={predictedInt}
-                      color={color}
-                      secondaryColor={secondary}
-                      gradId={`main${idx}`}
-                      gradId2={`secondary${idx}`}
-                    />
-                    <div className="quantities">
-                      <div className="target-below">
-                        <span className="target-label">Target:</span> <span className="target-value">{rec.target_quantity}</span>
-                      </div>
-                      <div className="quantity-row">
-                        <span className="label">Actual</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          className="actual-input"
-                          value={actuals[idx] ?? predictedInt}
-                          onChange={e => {
-                            const val = e.target.value;
-                            if (val === '' || /^\d+$/.test(val)) {
-                              handleActualChange(idx, val === '' ? '' : parseInt(val, 10));
-                            }
-                          }}
-                        />
-                      </div>
-                      <div className="quantity-row">
-                        <span className="label">Predicted</span>
-                        <span className="value">{predictedInt}</span>
-                      </div>
-                    </div>
+            <div className="triple-ring-panel">
+              <div className="panel-header">
+                <div className="panel-title">Micro Goals</div>
+                <div className="panel-subtitle">{day} · {session} · {waiter || '—'}</div>
+                <div className="panel-icon" aria-label={weather} title={weather}>
+                  {weather === 'Sunny' && '☀️'}
+                  {weather === 'Cloud' && '☁️'}
+                  {weather === 'Rain' && '🌧️'}
+                  {weather === 'Wind' && '💨'}
+                </div>
+              </div>
+              <CombinedRings
+                items={recommendations.slice(0, 3)}
+                actuals={actuals}
+                onActualChange={handleActualChange}
+              />
+              <button className="bottom-actuals-toggle" onClick={() => setShowBottomActuals(v => !v)}>
+                {showBottomActuals ? 'Hide Inputs' : 'Show Inputs'}
+              </button>
+              {showBottomActuals && (
+                <div className="bottom-actuals-panel">
+                  <div className="bottom-actuals-title">Actuals (Demo)</div>
+                  <div className="bottom-actuals-grid">
+                    {recommendations.slice(0, 3).map((rec, idx) => {
+                      const predictedInt = Math.round(rec.predicted_quantity);
+                      const color = ringColors[idx % ringColors.length].color[1];
+                      return (
+                        <div className="bottom-actuals-item" key={idx}>
+                          <div className="bottom-actuals-label" style={{ color }}>{rec.category}</div>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            className="actual-input"
+                            value={actuals[idx] ?? predictedInt}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === '' || /^\d+$/.test(val)) {
+                                handleActualChange(idx, val === '' ? '' : parseInt(val, 10));
+                              }
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </div>
+              )}
             </div>
           )}
         </div>
         
-        {/* Sidebar Toggle Button */}
         <button 
           className="sidebar-toggle"
           onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -270,7 +381,6 @@ function App() {
           <span className="sidebar-toggle-text">Your Goals</span>
         </button>
 
-        {/* Sidebar */}
         <div className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
           <div className="sidebar-content">
             <form onSubmit={handleSubmit}>
@@ -317,7 +427,6 @@ function App() {
           </div>
         </div>
 
-        {/* Overlay */}
         {sidebarOpen && (
           <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)}></div>
         )}
