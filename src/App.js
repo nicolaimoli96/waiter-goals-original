@@ -2,44 +2,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './App.css';
 
-function MoneyRain({ isActive }) {
-  const [shouldStop, setShouldStop] = useState(false);
-  
-  useEffect(() => {
-    if (isActive && !shouldStop) {
-      const timer = setTimeout(() => {
-        setShouldStop(true);
-      }, 10000); // 10 seconds
-      
-      return () => clearTimeout(timer);
-    }
-  }, [isActive, shouldStop]);
-  
-  useEffect(() => {
-    if (!isActive) {
-      setShouldStop(false);
-    }
-  }, [isActive]);
-  
-  if (!isActive || shouldStop) return null;
-  
-  return (
-    <div className="money-rain">
-      {[...Array(20)].map((_, i) => (
-        <div
-          key={i}
-          className="dollar-bill"
-          style={{
-            left: `${Math.random() * 100}%`,
-            animationDuration: `${2 + Math.random() * 2}s`
-          }}
-        >
-          💵
-        </div>
-      ))}
-    </div>
-  );
-}
 
 
 
@@ -263,11 +225,6 @@ function App() {
     fetchWaiters();
   }, [baseUrl]);
 
-  const allTargetsReached = recommendations.length > 0 && 
-    recommendations.slice(0, 3).every((rec, idx) => {
-      const actual = actuals[idx] !== undefined ? Number(actuals[idx]) : Math.round(rec.predicted_quantity);
-      return actual >= rec.target_quantity;
-    });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
