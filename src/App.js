@@ -43,8 +43,8 @@ function MoneyRain({ isActive }) {
 
 
 
-function CombinedRings({ items, actuals, onActualChange }) {
-  // Expect up to 3 items: [outer, middle, inner]
+function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, competitionActual }) {
+  // Expect up to 3 items: [outer, middle, inner] + optional competition ring
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 720px)');
@@ -56,13 +56,15 @@ function CombinedRings({ items, actuals, onActualChange }) {
     };
   }, []);
 
-  const size = isMobile ? 220 : 240;
+  const baseSize = isMobile ? 220 : 240;
+  const size = headOfficeCompetition ? baseSize + 60 : baseSize; // Increase size when competition is active
   const gap = 2; // subtle separation between rings for modern look
   const stroke = 18;
   const center = size / 2;
-  const outerRadius = (size - stroke) / 2;
+  const outerRadius = (baseSize - stroke) / 2;
   const middleRadius = outerRadius - (stroke + gap);
   const innerRadius = middleRadius - (stroke + gap);
+  const competitionRadius = outerRadius + (stroke / 2) + 15; // External ring for competition, with clear separation from blue ring
 
   const radii = [outerRadius, middleRadius, innerRadius];
 
@@ -84,6 +86,19 @@ function CombinedRings({ items, actuals, onActualChange }) {
                   <stop offset="100%" stopColor="#cbd5e1" />
                 </linearGradient>
               ))}
+              {/* Competition ring gradients */}
+              {headOfficeCompetition && (
+                <>
+                  <linearGradient id="competitionGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#fde047" />
+                    <stop offset="100%" stopColor="#eab308" />
+                  </linearGradient>
+                  <linearGradient id="competitionTrackGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#e5e7eb" />
+                    <stop offset="100%" stopColor="#cbd5e1" />
+                  </linearGradient>
+                </>
+              )}
             </defs>
             {items.map((rec, idx) => {
               const radius = radii[idx];
@@ -120,9 +135,40 @@ function CombinedRings({ items, actuals, onActualChange }) {
                 </g>
               );
             })}
+            {/* Competition ring */}
+            {headOfficeCompetition && (
+              <g key="competition">
+                <circle
+                  cx={center}
+                  cy={center}
+                  r={competitionRadius}
+                  stroke="url(#competitionTrackGrad)"
+                  strokeWidth={stroke + 6}
+                  fill="none"
+                />
+                <circle
+                  cx={center}
+                  cy={center}
+                  r={competitionRadius}
+                  stroke="url(#competitionGrad)"
+                  strokeWidth={stroke + 6}
+                  fill="none"
+                  strokeDasharray={2 * Math.PI * competitionRadius}
+                  strokeDashoffset={competitionActual >= 20 ? 0 : 2 * Math.PI * competitionRadius * (1 - Math.min(competitionActual / 20, 1))}
+                  strokeLinecap="round"
+                  style={{ transition: 'stroke-dashoffset 0.35s' }}
+                  transform={`rotate(-90 ${center} ${center})`}
+                />
+              </g>
+            )}
           </svg>
         </div>
         <div className="actuals-stack">
+          {headOfficeCompetition && (
+            <div className="actual-item competition-item">
+              <span className="actual-value" style={{ color: '#eab308' }}>{competitionActual}</span>
+            </div>
+          )}
           {items.map((rec, idx) => {
             const color = ringColors[idx % ringColors.length].color[1];
             const actualVal = actuals[idx] !== undefined ? Number(actuals[idx]) : Math.round(rec.predicted_quantity);
@@ -151,6 +197,18 @@ function CombinedRings({ items, actuals, onActualChange }) {
             </div>
           );
         })}
+        {headOfficeCompetition && (
+          <div className="legend-item competition-legend">
+            <span className="legend-swatch" style={{ background: 'linear-gradient(135deg, #fde047, #eab308)' }}></span>
+            <div className="legend-texts">
+              <div className="legend-title-inline">
+                <span className="legend-cat">Head Office Competition</span>
+                <span className="legend-target-label">Target:</span>
+                <span className="legend-target-number">20</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -182,6 +240,8 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [waiters, setWaiters] = useState([]);
   const [showBottomActuals, setShowBottomActuals] = useState(false);
+  const [headOfficeCompetition, setHeadOfficeCompetition] = useState(false);
+  const [competitionActual, setCompetitionActual] = useState(0);
 
   const isProduction = process.env.NODE_ENV === 'production';
   const baseUrl = isProduction 
@@ -235,7 +295,6 @@ function App() {
 
   return (
     <div className="App">
-      <MoneyRain isActive={allTargetsReached} />
       <header className="App-header">
         <div className="card">
           {recommendations.length > 0 && (
@@ -254,6 +313,8 @@ function App() {
                 items={recommendations.slice(0, 3)}
                 actuals={actuals}
                 onActualChange={handleActualChange}
+                headOfficeCompetition={headOfficeCompetition}
+                competitionActual={competitionActual}
               />
               <button className="bottom-actuals-toggle" onClick={() => setShowBottomActuals(v => !v)}>
                 {showBottomActuals ? 'Hide Inputs' : 'Show Inputs'}
@@ -284,6 +345,24 @@ function App() {
                         </div>
                       );
                     })}
+                    {headOfficeCompetition && (
+                      <div className="bottom-actuals-item competition-input">
+                        <div className="bottom-actuals-label" style={{ color: '#eab308' }}>Head Office Competition</div>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          className="actual-input"
+                          value={competitionActual}
+                          onChange={e => {
+                            const val = e.target.value;
+                            if (val === '' || /^\d+$/.test(val)) {
+                              setCompetitionActual(val === '' ? 0 : parseInt(val, 10));
+                            }
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -338,6 +417,17 @@ function App() {
                     <option key={idx} value={w}>{w}</option>
                   ))}
                 </select>
+              </div>
+              <div className="form-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={headOfficeCompetition}
+                    onChange={(e) => setHeadOfficeCompetition(e.target.checked)}
+                    style={{ marginRight: '8px' }}
+                  />
+                  Head Office Competition (20 dips target)
+                </label>
               </div>
               <button type="submit">Get Recommendations</button>
               {error && <p className="error">{error}</p>}
