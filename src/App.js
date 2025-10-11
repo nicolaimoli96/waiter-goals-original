@@ -125,22 +125,6 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
             )}
           </svg>
         </div>
-        <div className="actuals-stack">
-          {headOfficeCompetition && (
-            <div className="actual-item competition-item">
-              <span className="actual-value" style={{ color: '#eab308' }}>{competitionActual}</span>
-            </div>
-          )}
-          {items.map((rec, idx) => {
-            const color = ringColors[idx % ringColors.length].color[1];
-            const actualVal = actuals[idx] !== undefined ? Number(actuals[idx]) : Math.round(rec.predicted_quantity);
-            return (
-              <div className="actual-item" key={idx}>
-                <span className="actual-value" style={{ color }}>{actualVal}</span>
-              </div>
-            );
-          })}
-        </div>
       </div>
 
               <div className="legend">

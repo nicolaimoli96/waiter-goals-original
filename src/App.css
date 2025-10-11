@@ -89,14 +89,14 @@
 
 .combined-layout {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2rem;
+  gap: 1.5rem;
   width: 100%;
   position: relative;
   overflow: visible;
-  min-height: 320px;
+  min-height: 280px;
 }
 
 .rings-wrap {
@@ -116,37 +116,6 @@
   overflow: visible;
 }
 
-.actuals-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  align-items: flex-start;
-  justify-content: center;
-  background: transparent;
-  position: absolute;
-  left: calc(50% + 100px);
-  top: 50%;
-  transform: translateY(-50%);
-  height: 320px;
-}
-
-.actual-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.actual-value {
-  font-weight: 700;
-  font-size: 2.5rem;
-  line-height: 1;
-  letter-spacing: 0.2px;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  -webkit-font-smoothing: antialiased;
-  transform: translateZ(0);
-}
 
 .legend {
   display: flex;
@@ -702,27 +671,6 @@ h1 {
     min-height: 250px;
     flex-direction: column;
     gap: 1rem;
-  }
-  
-  .actuals-stack {
-    position: relative;
-    left: auto;
-    top: auto;
-    transform: none;
-    flex-direction: row;
-    gap: 0.8rem;
-    margin-top: 0.8rem;
-    height: auto;
-    justify-content: center;
-    align-items: center;
-  }
-  
-  .actual-item {
-    align-items: center;
-  }
-  
-  .actual-value {
-    font-size: 1.8rem;
   }
   
   .legend {
