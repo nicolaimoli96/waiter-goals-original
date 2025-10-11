@@ -165,7 +165,7 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
             <div className="legend-texts">
               <div className="legend-title-inline">
                 <span className="legend-cat">Head Office Competition</span>
-                <span className="legend-target-label">Target:</span>
+                <span className="legend-target-label">Your Share:</span>
                 <span className="legend-target-number">20</span>
               </div>
             </div>

@@ -175,6 +175,13 @@
   gap: 2px;
 }
 
+.legend-subtitle {
+  font-size: 0.8rem;
+  color: #6c757d;
+  font-style: italic;
+  margin-top: 2px;
+}
+
 .legend-title-inline {
   display: flex;
   justify-content: space-between;
