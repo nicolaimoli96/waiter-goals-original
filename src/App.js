@@ -18,10 +18,10 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
     };
   }, []);
 
-  const baseSize = isMobile ? 220 : 240;
+  const baseSize = isMobile ? 200 : 240;
   const size = headOfficeCompetition ? baseSize + 60 : baseSize; // Increase size when competition is active
   const gap = 2; // subtle separation between rings for modern look
-  const stroke = 18;
+  const stroke = 16;
   const center = size / 2;
   const outerRadius = (baseSize - stroke) / 2;
   const middleRadius = outerRadius - (stroke + gap);
@@ -44,8 +44,8 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
               ))}
               {items.map((rec, idx) => (
                 <linearGradient key={`t-${idx}`} id={`trackGrad${idx}`} x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#e5e7eb" />
-                  <stop offset="100%" stopColor="#cbd5e1" />
+                  <stop offset="0%" stopColor={ringColors[idx % ringColors.length].color[0] + '20'} />
+                  <stop offset="100%" stopColor={ringColors[idx % ringColors.length].color[1] + '20'} />
                 </linearGradient>
               ))}
               {/* Competition ring gradients */}
@@ -56,8 +56,8 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
                     <stop offset="100%" stopColor="#eab308" />
                   </linearGradient>
                   <linearGradient id="competitionTrackGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#e5e7eb" />
-                    <stop offset="100%" stopColor="#cbd5e1" />
+                    <stop offset="0%" stopColor="#ffd70020" />
+                    <stop offset="100%" stopColor="#ffd70020" />
                   </linearGradient>
                 </>
               )}
@@ -143,17 +143,17 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
         </div>
       </div>
 
-      <div className="legend">
+              <div className="legend">
         {items.map((rec, idx) => {
           const gradient = `linear-gradient(135deg, ${ringColors[idx % ringColors.length].color[0]}, ${ringColors[idx % ringColors.length].color[1]})`;
+          const actualVal = actuals[idx] !== undefined ? Number(actuals[idx]) : Math.round(rec.predicted_quantity);
           return (
             <div className="legend-item" key={idx}>
               <span className="legend-swatch" style={{ background: gradient }}></span>
               <div className="legend-texts">
                 <div className="legend-title-inline">
                   <span className="legend-cat">{rec.category}</span>
-                  <span className="legend-target-label">Target:</span>
-                  <span className="legend-target-number">{rec.target_quantity}</span>
+                  <span className="legend-status">{actualVal} / {rec.target_quantity}</span>
                 </div>
               </div>
             </div>
@@ -165,8 +165,7 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
             <div className="legend-texts">
               <div className="legend-title-inline">
                 <span className="legend-cat">Head Office Competition</span>
-                <span className="legend-target-label">Your Share:</span>
-                <span className="legend-target-number">20</span>
+                <span className="legend-status">{competitionActual} / 20</span>
               </div>
             </div>
           </div>
@@ -178,16 +177,16 @@ function CombinedRings({ items, actuals, onActualChange, headOfficeCompetition, 
 
 const ringColors = [
   {
-    color: ['#06b6d4', '#3b82f6'],
-    secondary: ['#22d3ee', '#06b6d4'],
+    color: ['#ff1493', '#ff1493'],
+    secondary: ['#ff1493', '#ff1493'],
   },
   {
-    color: ['#f97316', '#f43f5e'],
-    secondary: ['#f59e0b', '#fb7185'],
+    color: ['#00ff88', '#00ff88'],
+    secondary: ['#00ff88', '#00ff88'],
   },
   {
-    color: ['#f7971e', '#ffd200'],
-    secondary: ['#f9a825', '#ffeb3b'],
+    color: ['#ff8c00', '#ff8c00'],
+    secondary: ['#ff8c00', '#ff8c00'],
   },
 ];
 
@@ -273,12 +272,12 @@ function App() {
                 headOfficeCompetition={headOfficeCompetition}
                 competitionActual={competitionActual}
               />
-              <button className="bottom-actuals-toggle" onClick={() => setShowBottomActuals(v => !v)}>
-                {showBottomActuals ? 'Hide Inputs' : 'Show Inputs'}
+              <button className="inputs-toggle" onClick={() => setShowBottomActuals(v => !v)}>
+                Inputs
               </button>
               {showBottomActuals && (
                 <div className="bottom-actuals-panel">
-                  <div className="bottom-actuals-title">Actuals (Demo)</div>
+                  <div className="bottom-actuals-title">Quick Edit</div>
                   <div className="bottom-actuals-grid">
                     {recommendations.slice(0, 3).map((rec, idx) => {
                       const predictedInt = Math.round(rec.predicted_quantity);
@@ -304,7 +303,7 @@ function App() {
                     })}
                     {headOfficeCompetition && (
                       <div className="bottom-actuals-item competition-input">
-                        <div className="bottom-actuals-label" style={{ color: '#eab308' }}>Head Office Competition</div>
+                        <div className="bottom-actuals-label" style={{ color: '#ffd700' }}>Head Office Competition</div>
                         <input
                           type="number"
                           min="0"
